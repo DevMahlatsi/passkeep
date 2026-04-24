@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>passkeep</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0f0f0f;
+  --surface:   #1a1a1a;
+  --surface2:  #222222;
+  --border:    #2e2e2e;
+  --border2:   #3a3a3a;
+  --accent:    #00e5c3;
+  --accent-dim:#00b89c;
+  --accent-bg: rgba(0,229,195,0.07);
+  --text:      #ececec;
+  --text-muted:#707070;
+  --text-dim:  #444;
+  --danger:    #ff6b6b;
+  --good:      #06d6a0;
+  --mono:      'IBM Plex Mono', monospace;
+  --sans:      'IBM Plex Sans', sans-serif;
+  --radius:    12px;
+  --radius-lg: 20px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem 1.5rem 4rem;
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+  opacity: 1; transition: opacity 0.3s;
+}
+.modal-overlay.hidden { opacity: 0; pointer-events: none; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem 2rem;
+  max-width: 480px;
+  width: calc(100% - 2rem);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+}
+
+.modal-logo {
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--accent);
+  letter-spacing: 3px;
+  margin-bottom: 1.5rem;
+}
+
+.modal h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  line-height: 1.35;
+}
+
+.modal p {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin-bottom: 0.75rem;
+}
+
+.modal-bullets {
+  list-style: none;
+  margin: 1.2rem 0 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.modal-bullets li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.modal-bullets li .bi {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.modal-note {
+  background: var(--accent-bg);
+  border: 1px solid rgba(0,229,195,0.18);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  font-size: 0.78rem;
+  color: var(--accent-dim);
+  margin-bottom: 1.8rem;
+  line-height: 1.65;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0f0f0f;
+  border: none;
+  border-radius: 40px;
+  padding: 0.8rem 2rem;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: 0.15s;
+  width: 100%;
+}
+.btn-primary:hover { background: #00c9aa; transform: translateY(-1px); }
+
+/* LAYOUT */
+.app { max-width: 960px; margin: 0 auto; }
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2.2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.logo {
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+.logo span { color: var(--text-dim); }
+.tagline {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+  font-family: var(--mono);
+  letter-spacing: 0.5px;
+}
+
+.header-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+/* BUTTONS */
+button { font-family: var(--sans); cursor: pointer; transition: 0.15s; border: none; }
+
+.btn {
+  border-radius: 40px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.btn-accent { background: var(--accent); color: #0f0f0f; }
+.btn-accent:hover { background: #00c9aa; }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text-muted);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+.btn-icon {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 0.38rem 0.45rem;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.btn-icon:hover { background: var(--surface2); color: var(--text); }
+.btn-icon.danger:hover { color: var(--danger); }
+.btn-icon.copy-btn.copied { color: var(--good); }
+
+/* SEARCH */
+.search-wrap { position: relative; margin-bottom: 1.6rem; }
+.search-icon {
+  position: absolute; left: 1rem; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim); font-size: 1rem; pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 0.72rem 1rem 0.72rem 2.8rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  font-family: var(--sans);
+  outline: none;
+  transition: 0.15s;
+}
+.search-input::placeholder { color: var(--text-dim); }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,195,0.1); }
+
+/* ADD PROJECT */
+.add-project-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.4rem;
+  margin-bottom: 1.8rem;
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.add-project-card input {
+  flex: 1;
+  min-width: 180px;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 0.62rem 1rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  font-family: var(--sans);
+  outline: none;
+  transition: 0.15s;
+}
+.add-project-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,195,0.1); }
+.add-project-card input::placeholder { color: var(--text-dim); }
+
+.color-dots { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
+.color-dot {
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: 0.12s;
+  flex-shrink: 0;
+}
+.color-dot.selected, .color-dot:hover { border-color: #fff; transform: scale(1.25); }
+
+/* PROJECTS LIST */
+.projects-list { display: flex; flex-direction: column; gap: 1rem; }
+
+/* PROJECT CARD */
+.project-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.project-card:hover { border-color: var(--border2); }
+
+.project-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.95rem 1.2rem;
+  cursor: pointer;
+  user-select: none;
+  background: var(--surface2);
+  transition: background 0.15s;
+}
+.project-header:hover { background: #272727; }
+
+.project-color-tag { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.project-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  flex: 1;
+  font-family: var(--mono);
+  word-break: break-word;
+}
+
+.project-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  flex-shrink: 0;
+}
+
+.chevron { color: var(--text-dim); font-size: 0.7rem; transition: transform 0.2s; flex-shrink: 0; }
+.project-card.open .chevron { transform: rotate(180deg); }
+
+.project-body { display: none; border-top: 1px solid var(--border); }
+.project-card.open .project-body { display: block; }
+
+.project-name-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--accent);
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.95rem;
+  outline: none;
+  width: 100%;
+  padding: 0 2px;
+}
+
+/* CRED TABLE */
+.cred-table { padding: 0 1.2rem; }
+
+.cred-row {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.cred-row:last-child { border-bottom: none; }
+
+.cred-type { font-size: 0.86rem; font-weight: 500; color: var(--text); }
+
+.cred-pass-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 0.32rem 0.65rem;
+  min-width: 0;
+}
+
+.cred-pass-val {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 1px;
+}
+.cred-pass-val.hidden-pass { letter-spacing: 3px; color: var(--text-muted); }
+
+.cred-row-actions { display: flex; gap: 0.15rem; align-items: center; }
+
+/* EDIT ROW */
+.edit-row {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.edit-row:last-child { border-bottom: none; }
+.edit-row input {
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.8rem;
+  color: var(--text);
+  font-family: var(--mono);
+  outline: none;
+  width: 100%;
+}
+.edit-row-actions { display: flex; gap: 0.3rem; }
+
+/* ADD USER */
+.add-user-section {
+  padding: 1rem 1.2rem;
+  border-top: 1px dashed var(--border2);
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.add-user-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  flex: 1;
+  min-width: 120px;
+}
+.add-user-field label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+.add-user-field input {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 0.58rem 0.8rem;
+  font-size: 0.8rem;
+  color: var(--text);
+  font-family: var(--mono);
+  outline: none;
+  transition: 0.15s;
+  width: 100%;
+}
+.add-user-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,195,0.1); }
+.add-user-field input::placeholder { color: var(--text-dim); }
+
+.strength-wrap { display: flex; flex-direction: column; gap: 0.28rem; flex: 0.5; min-width: 80px; }
+.strength-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-family: var(--mono); }
+.strength-bar { height: 4px; border-radius: 2px; background: var(--border2); overflow: hidden; }
+.strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0%; }
+
+/* EMPTY */
+.empty-state {
+  padding: 1.8rem 1.2rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-family: var(--mono);
+}
+
+.project-header-actions { display: flex; gap: 0.15rem; flex-shrink: 0; }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 40px;
+  padding: 0.55rem 1.3rem;
+  font-size: 0.78rem;
+  font-family: var(--mono);
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: 999;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.no-results {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+footer {
+  margin-top: 4rem;
+  text-align: center;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  letter-spacing: 0.5px;
+}
+
+#importFile { display: none; }
+
+@media (max-width: 600px) {
+  body { padding: 1.2rem 1rem 3rem; }
+  .cred-row, .edit-row { grid-template-columns: 1fr 1fr auto; }
+  .header { flex-direction: column; align-items: flex-start; }
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- WELCOME MODAL -->
+<div class="modal-overlay" id="welcomeModal">
+  <div class="modal">
+    <div class="modal-logo">◈ PASSKEEP</div>
+    <h2>Keep your school project credentials organised.</h2>
+    <p>passkeep is a lightweight credential manager built for school projects — store user types and test passwords so you always know who logs in with what.</p>
+    <ul class="modal-bullets">
+      <li><span class="bi">▸</span><span>Organise credentials by project — LibrarySystem, CampusHub, etc.</span></li>
+      <li><span class="bi">▸</span><span>Multiple user types per project — Admin, Student, Guest, and more.</span></li>
+      <li><span class="bi">▸</span><span>One-click copy, reveal/hide passwords, inline editing.</span></li>
+      <li><span class="bi">▸</span><span>Export a JSON backup and re-import it any time.</span></li>
+    </ul>
+    <div class="modal-note">
+      🔒 Everything is stored <strong>only in your browser's localStorage</strong>. Nothing is ever sent to a server. Use the Export button to keep a backup.
+    </div>
+    <button class="btn-primary" id="welcomeGotIt">Got it — let's go</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<div class="app">
+
+  <div class="header">
+    <div>
+      <div class="logo">◈ pass<span>keep</span></div>
+      <div class="tagline">school project credentials</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="exportBtn">↑ Export</button>
+      <label class="btn btn-ghost" style="cursor:pointer;" for="importFile">↓ Import</label>
+      <input type="file" id="importFile" accept=".json">
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input class="search-input" type="text" id="searchInput" placeholder="Search projects or user types…" autocomplete="off">
+  </div>
+
+  <div class="add-project-card">
+    <input type="text" id="newProjectName" placeholder="New project name…" autocomplete="off">
+    <div class="color-dots" id="colorPicker"></div>
+    <button class="btn btn-accent" id="addProjectBtn">+ Add project</button>
+  </div>
+
+  <div class="projects-list" id="projectsList"></div>
+
+  <footer>stored locally in your browser · data never leaves this device</footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'passkeep_v2';
+const SEEN_KEY    = 'passkeep_seen_v1';
+const COLORS = ['#00e5c3','#6c8fff','#ff6b6b','#ffd166','#a78bfa','#f97316','#ec4899','#84cc16'];
+
+let projects      = [];
+let selectedColor = COLORS[0];
+let searchQuery   = '';
+
+/* ── WELCOME ── */
+function initWelcome() {
+  const overlay = document.getElementById('welcomeModal');
+  if (localStorage.getItem(SEEN_KEY)) { overlay.classList.add('hidden'); return; }
+  document.getElementById('welcomeGotIt').addEventListener('click', () => {
+    localStorage.setItem(SEEN_KEY, '1');
+    overlay.classList.add('hidden');
+  });
+}
+
+/* ── STORAGE ── */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    projects = raw ? JSON.parse(raw) : [];
+    projects.forEach(p => {
+      if (!p.users) p.users = [];
+      if (!p.color) p.color = COLORS[0];
+      if (p.open === undefined) p.open = false;
+    });
+  } catch(e) { projects = []; }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); }
+function genId()    { return Date.now() + '-' + Math.random().toString(36).slice(2,6); }
+
+/* ── COLOR PICKER ── */
+function initColorPicker() {
+  const wrap = document.getElementById('colorPicker');
+  COLORS.forEach(c => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot' + (c === selectedColor ? ' selected' : '');
+    dot.style.background = c;
+    dot.title = c;
+    dot.addEventListener('click', () => {
+      selectedColor = c;
+      wrap.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+    });
+    wrap.appendChild(dot);
+  });
+}
+
+/* ── TOAST ── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ── PASSWORD STRENGTH ── */
+function getStrength(pw) {
+  if (!pw) return { score:0, color:'' };
+  let s = 0;
+  if (pw.length >= 6)  s++;
+  if (pw.length >= 10) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  if (s <= 1) return { score:20,  color:'#ff6b6b' };
+  if (s <= 2) return { score:42,  color:'#ffd166' };
+  if (s <= 3) return { score:65,  color:'#06d6a0' };
+  if (s <= 4) return { score:85,  color:'#00e5c3' };
+  return             { score:100, color:'#6c8fff' };
+}
+
+/* ── COPY ── */
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    if (btn) {
+      btn.classList.add('copied');
+      const prev = btn.textContent;
+      btn.textContent = '✓';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = prev; }, 1500);
+    }
+    showToast('Copied!');
+  });
+}
+
+/* ── ESCAPE ── */
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ── RENDER ── */
+function renderAll() {
+  const list = document.getElementById('projectsList');
+  const q = searchQuery.trim().toLowerCase();
+
+  let visible = projects;
+  if (q) {
+    visible = projects.map(p => {
+      const nm = p.name.toLowerCase().includes(q);
+      const fu = p.users.filter(u => u.type.toLowerCase().includes(q) || u.password.toLowerCase().includes(q));
+      if (!nm && fu.length === 0) return null;
+      return { ...p, users: nm ? p.users : fu };
+    }).filter(Boolean);
+  }
+
+  list.innerHTML = '';
+
+  if (visible.length === 0) {
+    list.innerHTML = q
+      ? `<div class="no-results">no results for "${esc(q)}"</div>`
+      : `<div class="no-results">no projects yet — add one above</div>`;
+    return;
+  }
+
+  visible.forEach(proj => list.appendChild(buildProjectCard(proj, !!q)));
+}
+
+function buildProjectCard(proj, forceOpen) {
+  const card = document.createElement('div');
+  card.className = 'project-card' + (proj.open || forceOpen ? ' open' : '');
+  card.dataset.id = proj.id;
+
+  /* header */
+  const hdr = document.createElement('div');
+  hdr.className = 'project-header';
+
+  const dot = document.createElement('div');
+  dot.className = 'project-color-tag';
+  dot.style.background = proj.color || COLORS[0];
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'project-name';
+  nameEl.textContent = proj.name;
+
+  const meta = document.createElement('div');
+  meta.className = 'project-meta';
+  const uc = proj.users.length;
+  meta.textContent = uc + (uc === 1 ? ' user' : ' users');
+
+  const hdrActions = document.createElement('div');
+  hdrActions.className = 'project-header-actions';
+
+  const renameBtn = document.createElement('button');
+  renameBtn.className = 'btn-icon'; renameBtn.title = 'Rename'; renameBtn.textContent = '✎';
+  renameBtn.addEventListener('click', e => { e.stopPropagation(); startRename(proj.id, nameEl); });
+
+  const delProjBtn = document.createElement('button');
+  delProjBtn.className = 'btn-icon danger'; delProjBtn.title = 'Delete project'; delProjBtn.textContent = '🗑';
+  delProjBtn.addEventListener('click', e => { e.stopPropagation(); deleteProject(proj.id); });
+
+  const chevron = document.createElement('span');
+  chevron.className = 'chevron'; chevron.textContent = '▾';
+
+  hdrActions.append(renameBtn, delProjBtn);
+  hdr.append(dot, nameEl, meta, hdrActions, chevron);
+
+  hdr.addEventListener('click', () => {
+    const rp = projects.find(p => p.id === proj.id);
+    if (rp) rp.open = !rp.open;
+    saveData();
+    card.classList.toggle('open');
+  });
+
+  /* body */
+  const body = document.createElement('div');
+  body.className = 'project-body';
+
+  const table = document.createElement('div');
+  table.className = 'cred-table';
+
+  if (proj.users.length === 0) {
+    table.innerHTML = '<div class="empty-state">no credentials yet — add one below</div>';
+  } else {
+    proj.users.forEach((u, i) => table.appendChild(buildCredRow(proj.id, u, i)));
+  }
+
+  body.append(table, buildAddUserForm(proj.id));
+  card.append(hdr, body);
+  return card;
+}
+
+function buildCredRow(projId, user, idx) {
+  const row = document.createElement('div');
+  row.className = 'cred-row';
+
+  const typeEl = document.createElement('div');
+  typeEl.className = 'cred-type';
+  typeEl.textContent = user.type;
+
+  const passWrap = document.createElement('div');
+  passWrap.className = 'cred-pass-wrap';
+
+  const passVal = document.createElement('div');
+  passVal.className = 'cred-pass-val hidden-pass';
+  passVal.textContent = '•'.repeat(Math.min(user.password.length, 12));
+  let revealed = false;
+
+  passWrap.appendChild(passVal);
+
+  const actions = document.createElement('div');
+  actions.className = 'cred-row-actions';
+
+  const revealBtn = document.createElement('button');
+  revealBtn.className = 'btn-icon'; revealBtn.title = 'Show / hide'; revealBtn.textContent = '◉';
+  revealBtn.addEventListener('click', () => {
+    revealed = !revealed;
+    if (revealed) {
+      passVal.textContent = user.password;
+      passVal.classList.remove('hidden-pass');
+      revealBtn.style.color = 'var(--accent)';
+    } else {
+      passVal.textContent = '•'.repeat(Math.min(user.password.length, 12));
+      passVal.classList.add('hidden-pass');
+      revealBtn.style.color = '';
+    }
+  });
+
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'btn-icon copy-btn'; copyBtn.title = 'Copy'; copyBtn.textContent = '⎘';
+  copyBtn.addEventListener('click', () => copyText(user.password, copyBtn));
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'btn-icon'; editBtn.title = 'Edit'; editBtn.textContent = '✎';
+  editBtn.addEventListener('click', () => startInlineEdit(projId, idx, row));
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn-icon danger'; delBtn.title = 'Delete'; delBtn.textContent = '✕';
+  delBtn.addEventListener('click', () => deleteUser(projId, idx));
+
+  actions.append(revealBtn, copyBtn, editBtn, delBtn);
+  row.append(typeEl, passWrap, actions);
+  return row;
+}
+
+function startInlineEdit(projId, idx, row) {
+  const proj = projects.find(p => p.id === projId);
+  if (!proj) return;
+  const user = proj.users[idx];
+
+  const editRow = document.createElement('div');
+  editRow.className = 'edit-row';
+
+  const tIn = document.createElement('input'); tIn.value = user.type; tIn.placeholder = 'User type';
+  const pIn = document.createElement('input'); pIn.value = user.password; pIn.placeholder = 'Password';
+
+  const ea = document.createElement('div'); ea.className = 'edit-row-actions';
+
+  const saveBtn = document.createElement('button');
+  saveBtn.className = 'btn-icon'; saveBtn.style.color = 'var(--good)'; saveBtn.title = 'Save'; saveBtn.textContent = '✓';
+  saveBtn.addEventListener('click', () => {
+    const t = tIn.value.trim(), p = pIn.value.trim();
+    if (!t || !p) { showToast('Both fields required'); return; }
+    proj.users[idx] = { type: t, password: p };
+    saveData();
+    const rp = projects.find(pr => pr.id === projId);
+    if (rp) rp.open = true;
+    renderAll();
+  });
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn-icon danger'; cancelBtn.title = 'Cancel'; cancelBtn.textContent = '✕';
+  cancelBtn.addEventListener('click', () => {
+    const rp = projects.find(pr => pr.id === projId);
+    if (rp) rp.open = true;
+    renderAll();
+  });
+
+  ea.append(saveBtn, cancelBtn);
+  editRow.append(tIn, pIn, ea);
+  row.replaceWith(editRow);
+}
+
+function buildAddUserForm(projId) {
+  const section = document.createElement('div');
+  section.className = 'add-user-section';
+
+  const tField = document.createElement('div'); tField.className = 'add-user-field';
+  tField.innerHTML = '<label>User Type</label>';
+  const tIn = document.createElement('input'); tIn.placeholder = 'e.g., Admin, Student'; tIn.autocomplete = 'off';
+  tField.appendChild(tIn);
+
+  const pField = document.createElement('div'); pField.className = 'add-user-field';
+  pField.innerHTML = '<label>Password</label>';
+  const pIn = document.createElement('input'); pIn.placeholder = 'e.g., admin@2026'; pIn.autocomplete = 'off';
+  pField.appendChild(pIn);
+
+  const sw = document.createElement('div'); sw.className = 'strength-wrap';
+  const sfId = 'sf-' + projId;
+  sw.innerHTML = `<div class="strength-label">Strength</div><div class="strength-bar"><div class="strength-fill" id="${sfId}"></div></div>`;
+
+  pIn.addEventListener('input', () => {
+    const fill = document.getElementById(sfId);
+    if (!fill) return;
+    const s = getStrength(pIn.value);
+    fill.style.width = s.score + '%';
+    fill.style.background = s.color;
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-accent'; addBtn.style.alignSelf = 'flex-end'; addBtn.textContent = '+ Add';
+
+  const doAdd = () => {
+    const t = tIn.value.trim(), p = pIn.value.trim();
+    if (!t) { showToast('User type is required'); return; }
+    if (!p) { showToast('Password is required'); return; }
+    const proj = projects.find(pr => pr.id === projId);
+    if (!proj) return;
+    proj.users.push({ type: t, password: p });
+    proj.open = true;
+    saveData();
+    renderAll();
+  };
+
+  addBtn.addEventListener('click', doAdd);
+  pIn.addEventListener('keypress', e => { if (e.key === 'Enter') doAdd(); });
+  tIn.addEventListener('keypress', e => { if (e.key === 'Enter') pIn.focus(); });
+
+  section.append(tField, pField, sw, addBtn);
+  return section;
+}
+
+/* ── RENAME ── */
+function startRename(projId, nameEl) {
+  const proj = projects.find(p => p.id === projId);
+  if (!proj) return;
+  const inp = document.createElement('input');
+  inp.className = 'project-name-input';
+  inp.value = proj.name;
+  nameEl.replaceWith(inp);
+  inp.focus(); inp.select();
+  const commit = () => {
+    const v = inp.value.trim();
+    if (v) { proj.name = v; saveData(); }
+    renderAll();
+  };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keypress', e => { if (e.key === 'Enter') inp.blur(); });
+  inp.addEventListener('keydown',  e => { if (e.key === 'Escape') renderAll(); });
+}
+
+/* ── CRUD ── */
+function addProject(name) {
+  const n = name.trim();
+  if (!n) { showToast('Enter a project name'); return false; }
+  projects.push({ id: genId(), name: n, color: selectedColor, users: [], open: true });
+  saveData(); renderAll(); return true;
+}
+
+function deleteProject(projId) {
+  if (!confirm('Delete this project and all its credentials?')) return;
+  projects = projects.filter(p => p.id !== projId);
+  saveData(); renderAll();
+}
+
+function deleteUser(projId, idx) {
+  const proj = projects.find(p => p.id === projId);
+  if (!proj) return;
+  proj.users.splice(idx, 1);
+  proj.open = true;
+  saveData(); renderAll();
+}
+
+/* ── EXPORT / IMPORT ── */
+function exportData() {
+  const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'passkeep-backup.json'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup exported');
+}
+
+function importData(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error();
+      if (!confirm(`Import ${data.length} project(s)? New projects will be merged in.`)) return;
+      const existing = new Set(projects.map(p => p.id));
+      data.forEach(p => { if (!existing.has(p.id)) projects.push(p); });
+      saveData(); renderAll();
+      showToast(`Imported ${data.length} project(s)`);
+    } catch { showToast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ── INIT ── */
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  initColorPicker();
+  initWelcome();
+  renderAll();
+
+  const nameInput = document.getElementById('newProjectName');
+  document.getElementById('addProjectBtn').addEventListener('click', () => {
+    if (addProject(nameInput.value)) nameInput.value = '';
+  });
+  nameInput.addEventListener('keypress', e => {
+    if (e.key === 'Enter' && addProject(nameInput.value)) nameInput.value = '';
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQuery = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', exportData);
+  document.getElementById('importFile').addEventListener('change', e => {
+    importData(e.target.files[0]);
+    e.target.value = '';
+  });
+});
+</script>
+</body>
+</html>
